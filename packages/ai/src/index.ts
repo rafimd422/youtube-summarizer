@@ -5,7 +5,7 @@
  * stay private to this package.
  *
  * Exported functions are added incrementally:
- * - Step 4: summarizeVideo
+ * - Step 5: map-reduce handling for long transcripts (internal to summarizeVideo)
  */
 
 export { extractTranscript, configureTranscriptService } from "./transcript/transcriptService.js";
@@ -18,6 +18,13 @@ export {
   type TranscriptErrorCode,
 } from "./transcript/errors.js";
 export { extractVideoMetadata } from "./metadata/metadataService.js";
+export { summarizeVideo } from "./chains/summarizeVideo.js";
+export {
+  SummarizationError,
+  type SummarizationErrorCode,
+} from "./chains/errors.js";
+export { videoSummarySchema, quizQuestionSchema } from "./schemas/summarySchema.js";
+export type { VideoSummaryOutput } from "./schemas/summarySchema.js";
 
 export type {
   VideoMetadata,
