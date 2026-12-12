@@ -3,7 +3,9 @@ import { extractVideoMetadata } from "../metadata/metadataService.js";
 import { extractTranscript } from "../transcript/transcriptService.js";
 import { resolveModelName } from "../models/chatModel.js";
 import { SummarizationError } from "./errors.js";
+import { withRateLimitRetry } from "../retry.js";
 import { getSummarizeChain } from "./summarizeChain.js";
+import { SINGLE_PASS_MAX_CHARS, runMapReduce } from "./mapReduceChain.js";
 
 /** Reads token usage from the raw AI message when the provider reports it. */
 function extractUsage(raw: unknown): TokenUsage | undefined {
@@ -19,12 +21,53 @@ function extractUsage(raw: unknown): TokenUsage | undefined {
   return { promptTokens, completionTokens, totalTokens };
 }
 
+/** Single-pass path: one chain invocation for transcripts that fit comfortably. */
+async function runSinglePass(params: {
+  videoId: string;
+  videoTitle: string;
+  language: string;
+  transcript: string;
+}): Promise<{ summary: VideoSummary; usage: TokenUsage[] }> {
+  const chain = getSummarizeChain();
+  let result: { raw: unknown; parsed: VideoSummary | null };
+  try {
+    result = (await withRateLimitRetry(() =>
+      chain.invoke({
+        videoTitle: params.videoTitle,
+        videoId: params.videoId,
+        language: params.language,
+        transcript: params.transcript,
+      }),
+    )) as { raw: unknown; parsed: VideoSummary | null };
+  } catch (error) {
+    throw new SummarizationError(
+      "MODEL_ERROR",
+      `Summarization failed for video ${params.videoId}: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      { cause: error },
+    );
+  }
+
+  if (!result.parsed) {
+    throw new SummarizationError(
+      "INVALID_OUTPUT",
+      `Model returned an unparseable summary for video ${params.videoId}.`,
+    );
+  }
+
+  const usage = extractUsage(result.raw);
+  return { summary: result.parsed, usage: usage ? [usage] : [] };
+}
+
 /**
  * End-to-end summarization workflow (the package's main entry point):
  *
  *   1. fetch video metadata (title, thumbnail) — never fails, has fallbacks
  *   2. extract the transcript — throws TranscriptExtractionError with a code
- *   3. run the LangChain chain — throws SummarizationError with a code
+ *   3. run the LangChain workflow:
+ *      - short transcript: single structured-output chain
+ *      - long transcript:  chunk -> map (notes) -> reduce (structured summary)
  *   4. return a predictable, DB-friendly result
  *
  * The caller (API) validates the URL/video ID BEFORE calling this.
@@ -38,34 +81,16 @@ export async function summarizeVideo(input: SummarizeInput): Promise<SummarizeRe
     extractTranscript({ videoId }),
   ]);
 
-  const chain = getSummarizeChain();
-  let raw: unknown;
-  let parsed: VideoSummary | null;
-  try {
-    const result = await chain.invoke({
-      videoTitle: video.title,
-      videoId,
-      language: transcript.language,
-      transcript: transcript.text,
-    });
-    raw = result.raw;
-    parsed = result.parsed;
-  } catch (error) {
-    throw new SummarizationError(
-      "MODEL_ERROR",
-      `Summarization failed for video ${videoId}: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-      { cause: error },
-    );
-  }
+  const context = {
+    videoId,
+    videoTitle: video.title,
+    language: transcript.language,
+  };
 
-  if (!parsed) {
-    throw new SummarizationError(
-      "INVALID_OUTPUT",
-      `Model returned an unparseable summary for video ${videoId}.`,
-    );
-  }
+  const wasChunked = transcript.text.length > SINGLE_PASS_MAX_CHARS;
+  const run = wasChunked
+    ? await runMapReduce({ ...context, transcript: transcript.text })
+    : await runSinglePass({ ...context, transcript: transcript.text });
 
   return {
     video,
@@ -74,10 +99,17 @@ export async function summarizeVideo(input: SummarizeInput): Promise<SummarizeRe
       language: transcript.language,
       languageCode: transcript.languageCode,
       segmentCount: transcript.segments.length,
-      wasChunked: false, // set by the map-reduce workflow for long transcripts
+      wasChunked,
     },
-    summary: parsed,
-    usage: extractUsage(raw),
+    summary: run.summary,
+    usage: run.usage.length > 0 ? run.usage.reduce(
+      (total, single) => ({
+        promptTokens: total.promptTokens + single.promptTokens,
+        completionTokens: total.completionTokens + single.completionTokens,
+        totalTokens: total.totalTokens + single.totalTokens,
+      }),
+      { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    ) : undefined,
     model: resolveModelName(),
   };
 }

@@ -33,3 +33,11 @@ export function createChatModel(): ChatOpenAI {
     maxRetries: 2,
   });
 }
+
+/** Reused across calls — one model instance, one connection pool. */
+let defaultModel: ChatOpenAI | undefined;
+
+export function getChatModel(): ChatOpenAI {
+  defaultModel ??= createChatModel();
+  return defaultModel;
+}

@@ -8,6 +8,7 @@ import {
 } from "youtube-transcript-ts";
 
 import type { TranscriptResult, TranscriptSegment } from "../types.js";
+import { withRateLimitRetry } from "../retry.js";
 import { TranscriptExtractionError, type TranscriptErrorCode } from "./errors.js";
 
 export interface ExtractTranscriptOptions {
@@ -149,21 +150,13 @@ function mapLibraryError(
   );
 }
 
-/** Sleep helper for retry backoff. */
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-const MAX_ATTEMPTS = 3;
-const BASE_RETRY_DELAY_MS = 750;
-
 /**
  * Extracts the available transcript for a YouTube video.
  *
  * - Does NOT download video/audio — captions only.
  * - Preserves original segment order and timing.
  * - Falls back to Invidious instances when YouTube blocks direct requests.
- * - Retries transient rate-limit failures with exponential backoff.
+ * - Retries rate-limit failures (shared helper honors provider retry hints).
  * - Throws `TranscriptExtractionError` with a stable `code` for the caller.
  */
 export async function extractTranscript(
@@ -173,18 +166,10 @@ export async function extractTranscript(
   const languages = lang ? [lang] : DEFAULT_LANGUAGE_ORDER;
 
   let response: Awaited<ReturnType<YouTubeTranscriptApi["fetchTranscript"]>>;
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      response = await getApi().fetchTranscript(videoId, { languages });
-      break;
-    } catch (error) {
-      const mapped = mapLibraryError(error, videoId, languages, lang !== undefined);
-      const retryable =
-        (mapped.code === "RATE_LIMITED" || mapped.code === "EXTRACTION_FAILED") &&
-        attempt < MAX_ATTEMPTS;
-      if (!retryable) throw mapped;
-      await sleep(BASE_RETRY_DELAY_MS * 2 ** (attempt - 1));
-    }
+  try {
+    response = await withRateLimitRetry(() => getApi().fetchTranscript(videoId, { languages }));
+  } catch (error) {
+    throw mapLibraryError(error, videoId, languages, lang !== undefined);
   }
 
   const segments: TranscriptSegment[] = response.transcript.snippets
