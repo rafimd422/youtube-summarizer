@@ -5,9 +5,19 @@
  * stay private to this package.
  *
  * Exported functions are added incrementally:
- * - Step 3: extractVideoMetadata, extractTranscript
  * - Step 4: summarizeVideo
  */
+
+export { extractTranscript, configureTranscriptService } from "./transcript/transcriptService.js";
+export type {
+  ExtractTranscriptOptions,
+  TranscriptServiceConfig,
+} from "./transcript/transcriptService.js";
+export {
+  TranscriptExtractionError,
+  type TranscriptErrorCode,
+} from "./transcript/errors.js";
+export { extractVideoMetadata } from "./metadata/metadataService.js";
 
 export type {
   VideoMetadata,
