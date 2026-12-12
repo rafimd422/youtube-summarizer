@@ -1,0 +1,18 @@
+{
+  "name": "youtube-summarizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered YouTube video summarizer built with Next.js, Express, LangChain.js, and PostgreSQL",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:web": "pnpm --filter @ytsum/web dev",
+    "dev:api": "pnpm --filter @ytsum/api dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "db:migrate": "pnpm --filter @ytsum/api db:migrate"
+  }
+}
