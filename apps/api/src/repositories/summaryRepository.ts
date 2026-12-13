@@ -106,3 +106,8 @@ export async function deleteSummary(id: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Count summaries attached to a video (used to detect orphan videos). */
+export async function countSummariesByVideoId(videoId: string): Promise<number> {
+  return getPrisma().summary.count({ where: { videoId } });
+}
