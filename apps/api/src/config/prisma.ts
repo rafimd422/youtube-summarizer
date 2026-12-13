@@ -1,10 +1,3 @@
-// Shared Prisma Client instance.
-//
-// Prisma ORM 7 requires an explicit driver adapter; we use @prisma/adapter-pg
-// (node-postgres) with the Neon/Postgres connection string. A single lazily
-// created instance is reused across the app — Prisma Client manages its own
-// connection pool.
-
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.js";
 
@@ -18,7 +11,6 @@ export function getPrisma(): PrismaClient {
   return client;
 }
 
-/** Close the pool (used by graceful shutdown and scripts). */
 export async function disconnectPrisma(): Promise<void> {
   if (client) {
     await client.$disconnect();

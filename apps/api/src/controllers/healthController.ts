@@ -1,6 +1,3 @@
-// Health check: verifies the API is up and the database is reachable.
-// Liveness for load balancers / containers.
-
 import type { Request, Response } from "express";
 import { getPrisma } from "../config/prisma.js";
 

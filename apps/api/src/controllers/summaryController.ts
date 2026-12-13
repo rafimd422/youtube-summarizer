@@ -1,6 +1,3 @@
-// Summary controllers — thin HTTP adapters: parse request, call service,
-// render response. No business logic here.
-
 import type { Request, Response } from "express";
 import { ApiError } from "../errors.js";
 import {
@@ -13,7 +10,6 @@ import { summarizeAndSave } from "../services/summaryService.js";
 import { deleteVideo } from "../repositories/videoRepository.js";
 import type { CreateSummaryBody, ListSummariesQuery } from "../validators/summaryValidators.js";
 
-/** POST /api/summaries — validate URL, run pipeline, persist, return 201. */
 export async function createSummaryHandler(
   req: Request<unknown, unknown, CreateSummaryBody>,
   res: Response,
@@ -22,7 +18,6 @@ export async function createSummaryHandler(
   res.status(201).json({ data: result });
 }
 
-/** GET /api/summaries?page=&pageSize= — paginated history, newest first. */
 export async function listSummariesHandler(
   req: Request,
   res: Response,

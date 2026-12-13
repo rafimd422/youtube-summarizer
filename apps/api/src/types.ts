@@ -1,6 +1,3 @@
-// Shared domain/transport types for the API.
-
-/** Structured summary as produced by @ytsum/ai (Zod schema lives there). */
 export interface StructuredSummary {
   summary: string;
   keyTakeaways: string[];
@@ -8,7 +5,6 @@ export interface StructuredSummary {
   importantTopics: string[];
 }
 
-/** Summary row as returned by the API (JSON columns are typed, not JsonValue). */
 export interface SummaryDto {
   id: string;
   videoId: string;
@@ -43,7 +39,6 @@ export interface Paginated<T> {
   pageSize: number;
 }
 
-/** Error codes shared by middlewares and controllers (see errors.ts). */
 export type ApiErrorCode =
   | "VALIDATION_ERROR"
   | "VIDEO_UNAVAILABLE"

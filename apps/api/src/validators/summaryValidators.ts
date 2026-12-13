@@ -1,5 +1,3 @@
-// Zod schemas for API requests.
-
 import { z } from "zod";
 
 /** POST /api/summaries body. */
@@ -9,7 +7,6 @@ export const createSummarySchema = z.object({
     .trim()
     .min(1, "url is required")
     .max(500, "url is too long"),
-  /** Optional caption language preference, e.g. "en". */
   language: z
     .string()
     .trim()
@@ -24,7 +21,6 @@ export const listSummariesQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-/** Route param :id (cuid). */
 export const idParamSchema = z.string().min(1).max(64);
 
 export type CreateSummaryBody = z.infer<typeof createSummarySchema>;

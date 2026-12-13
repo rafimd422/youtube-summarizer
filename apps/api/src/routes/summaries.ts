@@ -1,6 +1,3 @@
-// Route wiring. Controllers stay framework-logic-thin; routers only map
-// HTTP verbs/paths → validated input → controller.
-
 import { Router } from "express";
 import {
   createSummaryHandler,

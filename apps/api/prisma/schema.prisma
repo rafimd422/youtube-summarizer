@@ -10,28 +10,20 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Lifecycle state of a video's summarization.
-/// Rows are written after a successful run (COMPLETED); PROCESSING and FAILED
-/// are reserved for future asynchronous processing.
 enum VideoStatus {
   PROCESSING
   COMPLETED
   FAILED
 }
 
-/// A YouTube video that has been summarized.
 model Video {
   id           String      @id @default(cuid())
-  /// The 11-character YouTube video ID. Unique: one row per video.
   youtubeId    String      @unique
-  /// The URL as submitted by the user.
   url          String
   title        String
   thumbnailUrl String
-  /// Full transcript text; null when captions were unavailable.
   transcript   String?
   status       VideoStatus @default(COMPLETED)
-  /// Reserved for future authentication (no auth in v1).
   userId       String?
   user         User?       @relation(fields: [userId], references: [id])
   summaries    Summary[]
@@ -41,32 +33,23 @@ model Video {
   @@index([userId])
 }
 
-/// An AI-generated structured summary of a video.
 model Summary {
   id      String @id @default(cuid())
   videoId String
-  /// Deleting a video removes its summaries.
   video   Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
 
-  /// The concise 1-2 paragraph summary.
   content String
-  /// string[] — 5-10 key takeaways.
   keyTakeaways Json
-  /// Array of { question, answer } — 5 quiz questions.
   questions Json
-  /// string[] — important topics discussed.
   importantTopics Json
 
-  /// LangSmith root run ID — open the trace directly from the dashboard.
   langsmithTraceId String? @unique
   createdAt        DateTime @default(now())
 
-  /// Frequently queried: relation lookups and paginated listing (newest first).
   @@index([videoId])
   @@index([createdAt])
 }
 
-/// Reserved for future authentication (no auth in v1).
 model User {
   id        String   @id @default(cuid())
   email     String   @unique

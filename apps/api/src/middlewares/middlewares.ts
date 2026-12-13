@@ -1,13 +1,8 @@
-// Express middlewares: request validation, error handling, 404.
-
 import type { NextFunction, Request, Response } from "express";
 import type { ZodType } from "zod";
 import { ApiError, toApiError } from "../errors.js";
 
-/**
- * Validate req.body against a Zod schema; replaces body with the parsed
- * (typed) value on success, throws ApiError 400 on failure.
- */
+
 export function validateBody<T>(schema: ZodType<T>) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.body);
@@ -20,10 +15,6 @@ export function validateBody<T>(schema: ZodType<T>) {
   };
 }
 
-/**
- * Validate req.query against a Zod schema (Express 5 keeps query as a getter,
- * so we pass the parsed value through res.locals.query instead of mutating).
- */
 export function validateQuery<T>(schema: ZodType<T>) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.query);
@@ -36,7 +27,6 @@ export function validateQuery<T>(schema: ZodType<T>) {
   };
 }
 
-/** Terminal 404 handler for unknown routes. */
 export function notFoundHandler(req: Request, res: Response): void {
   res.status(404).json({
     error: {
@@ -46,11 +36,6 @@ export function notFoundHandler(req: Request, res: Response): void {
   });
 }
 
-/**
- * Central error handler — converts any thrown value to an ApiError and
- * renders a consistent JSON envelope:
- *   { error: { code, message, details? } }
- */
 export function errorHandler(
   err: unknown,
   _req: Request,
@@ -60,7 +45,6 @@ export function errorHandler(
   const apiError = toApiError(err);
 
   if (apiError.status >= 500) {
-    // Log server-side errors; client gets the generic message.
     console.error("[api] internal error:", err);
   }
 

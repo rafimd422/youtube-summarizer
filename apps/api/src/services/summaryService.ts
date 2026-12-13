@@ -1,9 +1,3 @@
-// Summarization orchestration service.
-//
-// Flow: validate URL → extract video ID → run the @ytsum/ai workflow
-// (transcript + metadata + LangChain chain) → persist Video + Summary rows.
-// This is the only layer that calls both the AI package and repositories.
-
 import {
   extractVideoMetadata,
   summarizeVideo,
@@ -18,24 +12,16 @@ export interface CreateSummaryRequest {
   language?: string;
 }
 
-/**
- * Run the full pipeline for a YouTube URL and persist the result.
- *
- * Deduplication: if the video was summarized before, its row is reused
- * (video.youtubeId is unique) and a new Summary row is added.
- */
 export async function summarizeAndSave(
   input: CreateSummaryRequest,
 ): Promise<SummaryDto> {
   const youtubeId = extractYoutubeVideoId(input.url);
 
-  // Run the AI workflow first — no DB writes if transcript/LLM fails.
   const result = await summarizeVideo({
     videoId: youtubeId,
     videoUrl: input.url,
   });
 
-  // Upsert-style video row (unique on youtubeId).
   let video = await findVideoByYoutubeId(youtubeId);
   if (video) {
     video = await updateVideo(video.id, {
@@ -60,10 +46,6 @@ export async function summarizeAndSave(
   });
 }
 
-/**
- * Fetch metadata for a URL without generating a summary (cheap preview).
- * Reuses the AI package's metadata extractor.
- */
 export async function previewVideo(url: string): Promise<{
   youtubeId: string;
   title: string;

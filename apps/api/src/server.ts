@@ -1,5 +1,3 @@
-// API entry point: validate env, start HTTP server, handle shutdown.
-
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { disconnectPrisma } from "./config/prisma.js";
@@ -16,7 +14,6 @@ async function shutdown(signal: string): Promise<void> {
     await disconnectPrisma();
     process.exit(0);
   });
-  // Force-exit if connections hang.
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 

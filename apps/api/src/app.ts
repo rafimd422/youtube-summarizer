@@ -1,6 +1,3 @@
-// Express application assembly. Exported without listening so tests/tools can
-// mount it; server.ts is the actual entry point.
-
 import cors from "cors";
 import express from "express";
 import { healthHandler } from "./controllers/healthController.js";
@@ -17,7 +14,6 @@ export function createApp(): express.Express {
   app.use(cors());
   app.use(express.json({ limit: "100kb" }));
 
-  // Liveness (no DB dependency in path; reports db status in body).
   app.get("/api/health", healthHandler);
 
   app.use("/api/summaries", summariesRouter);
