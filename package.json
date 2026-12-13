@@ -13,6 +13,7 @@
     "dev:api": "pnpm --filter @ytsum/api dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
+    "eval": "pnpm --filter @ytsum/ai eval",
     "db:migrate": "pnpm --filter @ytsum/api db:migrate"
   }
 }
