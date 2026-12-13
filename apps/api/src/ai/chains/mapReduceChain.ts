@@ -3,26 +3,14 @@ import type { ChatOpenAI } from "@langchain/openai";
 import type { AIMessage, BaseMessage } from "@langchain/core/messages";
 
 import type { TokenUsage, VideoSummary } from "../types.js";
-import { getChatModel } from "../models/chatModel.js";
-import { mapPrompt } from "../prompts/mapPrompt.js";
-import { reducePrompt } from "../prompts/reducePrompt.js";
-import { videoSummarySchema } from "../schemas/summarySchema.js";
-import { SummarizationError } from "./errors.js";
+import { getChatModel } from "../chatModel.js";
+import { mapPrompt, reducePrompt } from "../prompts.js";
+import { videoSummarySchema } from "../summarySchema.js";
+import { SummarizationError } from "../errors.js";
 import { withRateLimitRetry } from "../retry.js";
 
-/**
- * Long-transcript strategy: chunk -> MAP (notes per chunk) -> REDUCE (final
- * structured summary). No vector store, no retrieval — just ordered map-reduce.
- *
- * Token-limit reasoning: models differ in context size, so we keep the
- * single-pass path conservatively small (SINGLE_PASS_MAX_CHARS) and chunk
- * anything longer into ~3k-token pieces that fit comfortably everywhere.
- */
-
-/** Transcripts longer than this (chars) switch from single-pass to map-reduce. */
 export const SINGLE_PASS_MAX_CHARS = 48_000;
 
-/** ~5k tokens per chunk — comfortably small for any current model, large enough to be efficient. */
 const CHUNK_SIZE_CHARS = 20_000;
 const CHUNK_OVERLAP_CHARS = 400;
 
@@ -30,7 +18,6 @@ export interface MapReduceInput {
   videoTitle: string;
   videoId: string;
   language: string;
-  /** Full transcript text (already known to be long). */
   transcript: string;
 }
 
@@ -39,7 +26,6 @@ export interface ChainRunResult {
   usage: TokenUsage[];
 }
 
-/** Reads text content from an AI message (handles string and content-block shapes). */
 function messageText(message: AIMessage): string {
   const content = message.content;
   if (typeof content === "string") return content;
@@ -51,7 +37,6 @@ function messageText(message: AIMessage): string {
   return String(content ?? "");
 }
 
-/** Extracts token usage from an AI message when the provider reports it. */
 function messageUsage(message: BaseMessage): TokenUsage | undefined {
   const usage =
     (message as AIMessage).usage_metadata ??
@@ -66,10 +51,6 @@ function messageUsage(message: BaseMessage): TokenUsage | undefined {
   };
 }
 
-/**
- * Step 1 — split the transcript into ordered, overlapping chunks.
- * The splitter preserves original order, which matters for narrative videos.
- */
 export async function splitTranscript(transcript: string): Promise<string[]> {
   const splitter = new RecursiveCharacterTextSplitter({
     chunkSize: CHUNK_SIZE_CHARS,
@@ -79,10 +60,6 @@ export async function splitTranscript(transcript: string): Promise<string[]> {
   return splitter.splitText(transcript);
 }
 
-/**
- * Step 2 (MAP) — summarize each chunk into intermediate notes, sequentially.
- * Sequential on purpose: predictable load on the provider, easy to follow.
- */
 export async function mapChunks(
   chunks: string[],
   input: Omit<MapReduceInput, "transcript">,
@@ -120,10 +97,6 @@ export async function mapChunks(
   return { notes, usage };
 }
 
-/**
- * Step 3 (REDUCE) — combine all notes into the final structured summary,
- * using the same Zod schema as the single-pass path.
- */
 export async function reduceNotes(
   notes: string[],
   input: Omit<MapReduceInput, "transcript">,
@@ -167,7 +140,6 @@ export async function reduceNotes(
   return { summary: result.parsed, usage: single ? [single] : [] };
 }
 
-/** Runs the full map-reduce pipeline for a long transcript. */
 export async function runMapReduce(input: MapReduceInput): Promise<ChainRunResult> {
   const { videoTitle, videoId, language, transcript } = input;
   const model = getChatModel();

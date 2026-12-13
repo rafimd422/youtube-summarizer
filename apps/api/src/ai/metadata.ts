@@ -1,4 +1,4 @@
-import type { VideoMetadata } from "../types.js";
+import type { VideoMetadata } from "./types.js";
 
 interface OEmbedResponse {
   title?: string;
@@ -6,14 +6,6 @@ interface OEmbedResponse {
   thumbnail_url?: string;
 }
 
-/**
- * Fetches basic video metadata (title, thumbnail, author) using YouTube's
- * public oEmbed endpoint — no API key required.
- *
- * Never throws: if metadata cannot be fetched (deleted/private video, network
- * issue), we fall back to deterministic values derived from the video ID so
- * the summarization workflow is not blocked by a nice-to-have feature.
- */
 export async function extractVideoMetadata(videoId: string): Promise<VideoMetadata> {
   const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
   const fallback: VideoMetadata = {

@@ -19,16 +19,20 @@ key takeaways, quiz questions, and important topics — with full tracing via La
 youtube-summarizer/
 ├── apps/
 │   ├── web/          # Next.js UI (form, results, history)
-│   └── api/          # Express REST API, Prisma, business logic
-├── packages/
-│   └── ai/           # Transcript extraction + LangChain summarization workflow
+│   └── api/          # Express REST API, Prisma, AI workflow, business logic
+│       ├── src/
+│       │   ├── ai/       # Transcript extraction + LangChain summarization
+│       │   ├── core/     # config, errors, middleware, shared types
+│       │   └── modules/  # health + summaries feature
+│       └── evals/        # dev-only evaluation harness (not built into dist)
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 └── .env.example
 ```
 
-**Dependency rule:** `apps/api` → `packages/ai`. The AI package knows nothing about
-Express, Prisma, or the frontend. The frontend only talks to the REST API.
+**Dependency rule:** the AI workflow lives in `apps/api/src/ai` and is used only
+by the API. The frontend talks to the REST API; nothing in `src/ai/` knows about
+Express, Prisma, or the UI.
 
 ## Prerequisites
 
@@ -52,13 +56,13 @@ pnpm dev                    # start API (:4000) and web (:3000)
 This project is built incrementally, one commit per step:
 
 1. **Scaffold** — pnpm workspaces, shared tsconfig, env template ✅
-2. **AI package skeleton** — public API surface and types
+2. **AI workflow skeleton** (`apps/api/src/ai`) — public surface and types
 3. **Transcript extraction** — YouTube captions via `youtube-transcript`
 4. **LangChain summarization** — prompts, Zod schemas, LCEL chain
 5. **Long transcripts** — chunking + map-reduce summarization
 6. **Database** — Prisma schema, migrations, repositories
 7. **REST API** — routes, controllers, services, validation, error handling
-8. **LangSmith** — tracing, run ID persistence, evaluation dataset + scripts
+8. **LangSmith** — tracing, run ID persistence, evaluation dataset + scripts (`apps/api/evals`)
 9. **Frontend** — MUI homepage, results view, history
 10. **Polish** — README, .env.example, final review
 
@@ -74,6 +78,6 @@ This project is built incrementally, one commit per step:
 
 ## Evaluations
 
-See [`apps/api/scripts/eval`](apps/api/scripts/eval) for the LangSmith evaluation
+See [`apps/api/evals`](apps/api/evals) for the LangSmith evaluation
 dataset and instructions. Automated LLM-based evaluations are a **signal, not a
 proof** of factual correctness — see the limitations notes there.

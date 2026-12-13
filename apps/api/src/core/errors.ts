@@ -1,13 +1,9 @@
 import {
   SummarizationError,
   TranscriptExtractionError,
-} from "@ytsum/ai";
+} from "../ai/index.js";
 import type { ApiErrorCode } from "./types.js";
 
-/**
- * Invalid YouTube URL rejected by URL validation. Defined here (core) rather
- * than in the summaries module so the error pipeline stays module-agnostic.
- */
 export class InvalidUrlError extends Error {
   constructor(message: string) {
     super(message);
@@ -47,7 +43,6 @@ const STATUS_BY_SUMMARIZATION_CODE: Record<string, number> = {
   MODEL_ERROR: 502,
   INVALID_OUTPUT: 502,
 };
-
 
 export function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;

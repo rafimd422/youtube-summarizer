@@ -7,35 +7,19 @@ import {
   YouTubeTranscriptApi,
 } from "youtube-transcript-ts";
 
-import type { TranscriptResult, TranscriptSegment } from "../types.js";
-import { withRateLimitRetry } from "../retry.js";
+import type { TranscriptResult, TranscriptSegment } from "./types.js";
+import { withRateLimitRetry } from "./retry.js";
 import { TranscriptExtractionError, type TranscriptErrorCode } from "./errors.js";
 
 export interface ExtractTranscriptOptions {
-  /** YouTube video ID (already validated by the caller). */
   videoId: string;
-  /**
-   * Preferred caption language code, e.g. "en".
-   * When omitted we try a broad list of common languages (English first),
-   * so videos that only have non-English captions still work.
-   */
   lang?: string;
 }
 
 export interface TranscriptServiceConfig {
-  /**
-   * Invidious instances used as a fallback when YouTube rate-limits or
-   * blocks direct caption requests from this IP (common on datacenter IPs).
-   * Tried in order until one succeeds.
-   */
   invidiousInstances?: string[];
 }
 
-/**
- * Language preference order used when the caller does not request a specific
- * language. English first, then widely spoken languages. This is a pragmatic
- * fallback — we cannot enumerate a video's exact caption languages up front.
- */
 const DEFAULT_LANGUAGE_ORDER = [
   "en", "es", "fr", "de", "pt", "it", "ru", "ja", "ko", "zh",
   "hi", "ar", "tr", "nl", "pl", "id", "vi", "th", "sv", "uk",
@@ -44,13 +28,9 @@ const DEFAULT_LANGUAGE_ORDER = [
 let apiInstance: YouTubeTranscriptApi | undefined;
 let explicitConfig: TranscriptServiceConfig = {};
 
-/**
- * Optional runtime configuration. The API calls this at startup with the
- * INVIDIOUS_INSTANCES env var; if never called we read the env var lazily.
- */
 export function configureTranscriptService(config: TranscriptServiceConfig): void {
   explicitConfig = { ...explicitConfig, ...config };
-  apiInstance = undefined; // rebuild on next use
+  apiInstance = undefined;
 }
 
 function resolveInvidiousInstances(): string[] {
@@ -67,8 +47,6 @@ function getApi(): YouTubeTranscriptApi {
   if (!apiInstance) {
     const instances = resolveInvidiousInstances();
     apiInstance = new YouTubeTranscriptApi({
-      // Invidious is only used when instances are configured — it is a
-      // fallback for blocked IPs, not the primary path.
       invidious:
         instances.length > 0
           ? { enabled: true, instanceUrls: instances, timeout: 15_000 }
@@ -79,7 +57,6 @@ function getApi(): YouTubeTranscriptApi {
   return apiInstance;
 }
 
-/** Maps youtube-transcript-ts typed errors to our stable error codes. */
 function mapLibraryError(
   error: unknown,
   videoId: string,
@@ -122,8 +99,6 @@ function mapLibraryError(
     );
   }
   if (error instanceof RequestFailed) {
-    // RequestFailed wraps timeouts, 429s, and 5xx responses. A 429 in the
-    // message means rate limiting; anything else is a transient upstream error.
     const statusMatch = /status(?: code)?[:\s]+(\d{3})/i.exec(error.message);
     const code: TranscriptErrorCode =
       statusMatch?.[1] === "429" ? "RATE_LIMITED" : "EXTRACTION_FAILED";
@@ -134,8 +109,6 @@ function mapLibraryError(
     );
   }
   const message = error instanceof Error ? error.message : String(error);
-  // The library surfaces malformed/absent videos as a plain error during
-  // metadata parsing — treat that as "video does not exist".
   if (/no video details found|could not extract video metadata/i.test(message)) {
     return new TranscriptExtractionError(
       "VIDEO_UNAVAILABLE",
@@ -150,15 +123,6 @@ function mapLibraryError(
   );
 }
 
-/**
- * Extracts the available transcript for a YouTube video.
- *
- * - Does NOT download video/audio — captions only.
- * - Preserves original segment order and timing.
- * - Falls back to Invidious instances when YouTube blocks direct requests.
- * - Retries rate-limit failures (shared helper honors provider retry hints).
- * - Throws `TranscriptExtractionError` with a stable `code` for the caller.
- */
 export async function extractTranscript(
   options: ExtractTranscriptOptions,
 ): Promise<TranscriptResult> {

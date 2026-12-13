@@ -25,4 +25,4 @@ npm-debug.log*
 coverage/
 
 # eval reports (regenerate with `pnpm eval`)
-packages/ai/evals/results/
+apps/api/evals/results/

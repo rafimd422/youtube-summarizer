@@ -1,14 +1,13 @@
 import type { SummarizeInput, SummarizeResult, TokenUsage, VideoSummary } from "../types.js";
-import { extractVideoMetadata } from "../metadata/metadataService.js";
-import { extractTranscript } from "../transcript/transcriptService.js";
-import { resolveModelName } from "../models/chatModel.js";
-import { SummarizationError } from "./errors.js";
+import { extractVideoMetadata } from "../metadata.js";
+import { extractTranscript } from "../transcript.js";
+import { resolveModelName } from "../chatModel.js";
+import { SummarizationError } from "../errors.js";
 import { withRateLimitRetry } from "../retry.js";
 import { getSummarizeChain } from "./summarizeChain.js";
 import { SINGLE_PASS_MAX_CHARS, runMapReduce } from "./mapReduceChain.js";
 import { withRootTrace } from "./trace.js";
 
-/** Reads token usage from the raw AI message when the provider reports it. */
 function extractUsage(raw: unknown): TokenUsage | undefined {
   const usage =
     (raw as { usage_metadata?: Record<string, number> })?.usage_metadata ??
@@ -22,7 +21,6 @@ function extractUsage(raw: unknown): TokenUsage | undefined {
   return { promptTokens, completionTokens, totalTokens };
 }
 
-/** Single-pass path: one chain invocation for transcripts that fit comfortably. */
 async function runSinglePass(params: {
   videoId: string;
   videoTitle: string;
@@ -61,22 +59,9 @@ async function runSinglePass(params: {
   return { summary: result.parsed, usage: usage ? [usage] : [] };
 }
 
-/**
- * End-to-end summarization workflow (the package's main entry point):
- *
- *   1. fetch video metadata (title, thumbnail) — never fails, has fallbacks
- *   2. extract the transcript — throws TranscriptExtractionError with a code
- *   3. run the LangChain workflow:
- *      - short transcript: single structured-output chain
- *      - long transcript:  chunk -> map (notes) -> reduce (structured summary)
- *   4. return a predictable, DB-friendly result
- *
- * The caller (API) validates the URL/video ID BEFORE calling this.
- */
 export async function summarizeVideo(input: SummarizeInput): Promise<SummarizeResult> {
   const { videoId } = input;
 
-  // Metadata and transcript are independent — fetch them concurrently.
   const [video, transcript] = await Promise.all([
     extractVideoMetadata(videoId),
     extractTranscript({ videoId }),
@@ -90,8 +75,6 @@ export async function summarizeVideo(input: SummarizeInput): Promise<SummarizeRe
 
   const wasChunked = transcript.text.length > SINGLE_PASS_MAX_CHARS;
 
-  // One LangSmith parent run for the whole LangChain workflow — all
-  // single-pass / map / reduce runs nest under it (see trace.ts).
   const { result: run, traceId } = await withRootTrace(
     `summarizeVideo:${videoId}`,
     { videoId, model: resolveModelName(), chunked: wasChunked },

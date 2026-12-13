@@ -1,20 +1,11 @@
 import { ChatOpenAI } from "@langchain/openai";
 
-/** Default model used when OPENAI_MODEL is not set. */
 export const DEFAULT_MODEL = "gpt-4o-mini";
 
-/** Resolves the model name from configuration (single source of truth). */
 export function resolveModelName(): string {
   return process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL;
 }
 
-/**
- * Creates the chat model used by the summarization workflow.
- *
- * - Works with any OpenAI-compatible endpoint via OPENAI_BASE_URL.
- * - temperature 0: summaries should be consistent and grounded, not creative.
- * - Fails fast with a clear message when the API key is missing.
- */
 export function createChatModel(): ChatOpenAI {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) {
@@ -34,7 +25,6 @@ export function createChatModel(): ChatOpenAI {
   });
 }
 
-/** Reused across calls — one model instance, one connection pool. */
 let defaultModel: ChatOpenAI | undefined;
 
 export function getChatModel(): ChatOpenAI {

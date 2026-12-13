@@ -1,7 +1,7 @@
 import {
   extractVideoMetadata,
   summarizeVideo,
-} from "@ytsum/ai";
+} from "../../ai/index.js";
 import { findVideoByYoutubeId, createVideo, updateVideo } from "./video.repository.js";
 import { createSummary } from "./summary.repository.js";
 import type { SummaryDto } from "../../core/types.js";
