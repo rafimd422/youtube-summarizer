@@ -1,3 +1,10 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Dependencies that need their postinstall scripts (Prisma engine download,
+# esbuild binary). pnpm blocks build scripts by default — allowlist these.
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
