@@ -6,6 +6,7 @@ import { SummarizationError } from "./errors.js";
 import { withRateLimitRetry } from "../retry.js";
 import { getSummarizeChain } from "./summarizeChain.js";
 import { SINGLE_PASS_MAX_CHARS, runMapReduce } from "./mapReduceChain.js";
+import { withRootTrace } from "./trace.js";
 
 /** Reads token usage from the raw AI message when the provider reports it. */
 function extractUsage(raw: unknown): TokenUsage | undefined {
@@ -88,9 +89,17 @@ export async function summarizeVideo(input: SummarizeInput): Promise<SummarizeRe
   };
 
   const wasChunked = transcript.text.length > SINGLE_PASS_MAX_CHARS;
-  const run = wasChunked
-    ? await runMapReduce({ ...context, transcript: transcript.text })
-    : await runSinglePass({ ...context, transcript: transcript.text });
+
+  // One LangSmith parent run for the whole LangChain workflow — all
+  // single-pass / map / reduce runs nest under it (see trace.ts).
+  const { result: run, traceId } = await withRootTrace(
+    `summarizeVideo:${videoId}`,
+    { videoId, model: resolveModelName(), chunked: wasChunked },
+    () =>
+      wasChunked
+        ? runMapReduce({ ...context, transcript: transcript.text })
+        : runSinglePass({ ...context, transcript: transcript.text }),
+  );
 
   return {
     video,
@@ -102,6 +111,7 @@ export async function summarizeVideo(input: SummarizeInput): Promise<SummarizeRe
       wasChunked,
     },
     summary: run.summary,
+    langsmithTraceId: traceId,
     usage: run.usage.length > 0 ? run.usage.reduce(
       (total, single) => ({
         promptTokens: total.promptTokens + single.promptTokens,
