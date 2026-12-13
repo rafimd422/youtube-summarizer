@@ -3,7 +3,17 @@ import {
   TranscriptExtractionError,
 } from "@ytsum/ai";
 import type { ApiErrorCode } from "./types.js";
-import { InvalidUrlError } from "./validators/youtubeUrl.js";
+
+/**
+ * Invalid YouTube URL rejected by URL validation. Defined here (core) rather
+ * than in the summaries module so the error pipeline stays module-agnostic.
+ */
+export class InvalidUrlError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidUrlError";
+  }
+}
 
 export class ApiError extends Error {
   readonly status: number;

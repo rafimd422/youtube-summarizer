@@ -4,12 +4,12 @@ import {
   deleteSummaryHandler,
   getSummaryHandler,
   listSummariesHandler,
-} from "../controllers/summaryController.js";
-import { validateBody, validateQuery } from "../middlewares/middlewares.js";
+} from "./summaries.controller.js";
+import { validateBody, validateQuery } from "../../core/middlewares/middlewares.js";
 import {
   createSummarySchema,
   listSummariesQuerySchema,
-} from "../validators/summaryValidators.js";
+} from "./summaries.validators.js";
 
 export const summariesRouter = Router();
 

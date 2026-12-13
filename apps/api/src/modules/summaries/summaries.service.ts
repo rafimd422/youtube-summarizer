@@ -2,10 +2,10 @@ import {
   extractVideoMetadata,
   summarizeVideo,
 } from "@ytsum/ai";
-import { findVideoByYoutubeId, createVideo, updateVideo } from "../repositories/videoRepository.js";
-import { createSummary } from "../repositories/summaryRepository.js";
-import type { SummaryDto } from "../types.js";
-import { extractYoutubeVideoId } from "../validators/youtubeUrl.js";
+import { findVideoByYoutubeId, createVideo, updateVideo } from "./video.repository.js";
+import { createSummary } from "./summary.repository.js";
+import type { SummaryDto } from "../../core/types.js";
+import { extractYoutubeVideoId } from "./youtubeUrl.js";
 
 export interface CreateSummaryRequest {
   url: string;

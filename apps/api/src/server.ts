@@ -1,6 +1,6 @@
 import { createApp } from "./app.js";
-import { env } from "./config/env.js";
-import { disconnectPrisma } from "./config/prisma.js";
+import { env } from "./core/config/env.js";
+import { disconnectPrisma } from "./core/config/prisma.js";
 
 const app = createApp();
 

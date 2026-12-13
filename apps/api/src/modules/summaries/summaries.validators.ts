@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** POST /api/summaries body. */
 export const createSummarySchema = z.object({
   url: z
     .string()
@@ -15,7 +14,6 @@ export const createSummarySchema = z.object({
     .optional(),
 });
 
-/** GET /api/summaries query (pagination). */
 export const listSummariesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(10),

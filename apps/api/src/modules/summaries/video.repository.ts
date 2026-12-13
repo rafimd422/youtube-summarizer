@@ -1,5 +1,5 @@
-import type { Video } from "../generated/prisma/client.js";
-import { getPrisma } from "../config/prisma.js";
+import type { Video } from "../../generated/prisma/client.js";
+import { getPrisma } from "../../core/config/prisma.js";
 
 export interface CreateVideoInput {
   youtubeId: string;

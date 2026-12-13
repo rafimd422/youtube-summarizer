@@ -1,14 +1,14 @@
 import type { Request, Response } from "express";
-import { ApiError } from "../errors.js";
+import { ApiError } from "../../core/errors.js";
 import {
   countSummariesByVideoId,
   deleteSummary,
   findSummaryById,
   listSummaries,
-} from "../repositories/summaryRepository.js";
-import { summarizeAndSave } from "../services/summaryService.js";
-import { deleteVideo } from "../repositories/videoRepository.js";
-import type { CreateSummaryBody, ListSummariesQuery } from "../validators/summaryValidators.js";
+} from "./summary.repository.js";
+import { summarizeAndSave } from "./summaries.service.js";
+import { deleteVideo } from "./video.repository.js";
+import type { CreateSummaryBody, ListSummariesQuery } from "./summaries.validators.js";
 
 export async function createSummaryHandler(
   req: Request<unknown, unknown, CreateSummaryBody>,
@@ -27,7 +27,6 @@ export async function listSummariesHandler(
   res.json({ data: result.items, meta: { total: result.total, page, pageSize } });
 }
 
-/** GET /api/summaries/:id — one summary with its video. */
 export async function getSummaryHandler(
   req: Request<{ id: string }>,
   res: Response,
@@ -39,10 +38,6 @@ export async function getSummaryHandler(
   res.json({ data: summary });
 }
 
-/**
- * DELETE /api/summaries/:id — delete summary; delete the video row too when
- * it has no remaining summaries (keeps the table free of orphans).
- */
 export async function deleteSummaryHandler(
   req: Request<{ id: string }>,
   res: Response,
@@ -54,8 +49,6 @@ export async function deleteSummaryHandler(
 
   await deleteSummary(summary.id);
 
-  // Remove the video row if this was its last summary (cascade would only
-  // cover the opposite direction: video → summaries).
   const remaining = await countSummariesByVideoId(summary.videoId);
   if (remaining === 0) {
     await deleteVideo(summary.videoId);

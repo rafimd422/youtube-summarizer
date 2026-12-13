@@ -1,6 +1,6 @@
-import type { Prisma, Summary } from "../generated/prisma/client.js";
-import { getPrisma } from "../config/prisma.js";
-import type { Paginated, StructuredSummary, SummaryDto, VideoDto } from "../types.js";
+import type { Prisma, Summary } from "../../generated/prisma/client.js";
+import { getPrisma } from "../../core/config/prisma.js";
+import type { Paginated, StructuredSummary, SummaryDto, VideoDto } from "../../core/types.js";
 
 const videoSelect = {
   id: true,

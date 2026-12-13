@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
-const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../");
 loadEnv({ path: resolve(rootDir, ".env") });
 
 const envSchema = z.object({

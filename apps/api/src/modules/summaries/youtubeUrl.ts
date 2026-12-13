@@ -1,11 +1,6 @@
-const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+import { InvalidUrlError } from "../../core/errors.js";
 
-export class InvalidUrlError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "InvalidUrlError";
-  }
-}
+const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
 /**
  * Validate a YouTube URL and extract the video ID.
