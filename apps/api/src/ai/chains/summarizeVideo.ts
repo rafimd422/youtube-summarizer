@@ -3,10 +3,10 @@ import { extractVideoMetadata } from "../metadata.js";
 import { extractTranscript } from "../transcript.js";
 import { resolveModelName } from "../chatModel.js";
 import { SummarizationError } from "../errors.js";
-import { withRateLimitRetry } from "../retry.js";
+import { withRateLimitRetry } from "../../utils/retry.js";
 import { getSummarizeChain } from "./summarizeChain.js";
 import { SINGLE_PASS_MAX_CHARS, runMapReduce } from "./mapReduceChain.js";
-import { withRootTrace } from "./trace.js";
+import { withRootTrace } from "../../utils/trace.js";
 
 function extractUsage(raw: unknown): TokenUsage | undefined {
   const usage =

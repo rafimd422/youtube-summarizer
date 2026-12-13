@@ -1,13 +1,12 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import type { ChatOpenAI } from "@langchain/openai";
 import type { AIMessage, BaseMessage } from "@langchain/core/messages";
-
 import type { TokenUsage, VideoSummary } from "../types.js";
 import { getChatModel } from "../chatModel.js";
 import { mapPrompt, reducePrompt } from "../prompts.js";
 import { videoSummarySchema } from "../summarySchema.js";
 import { SummarizationError } from "../errors.js";
-import { withRateLimitRetry } from "../retry.js";
+import { withRateLimitRetry } from "../../utils/retry.js";
 
 export const SINGLE_PASS_MAX_CHARS = 48_000;
 

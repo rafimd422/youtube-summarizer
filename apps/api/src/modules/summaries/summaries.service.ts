@@ -2,10 +2,10 @@ import {
   extractVideoMetadata,
   summarizeVideo,
 } from "../../ai/index.js";
-import { findVideoByYoutubeId, createVideo, updateVideo } from "./video.repository.js";
+import { getPrisma } from "../../core/config/prisma.js";
 import { createSummary } from "./summary.repository.js";
 import type { SummaryDto } from "../../core/types.js";
-import { extractYoutubeVideoId } from "./youtubeUrl.js";
+import { extractYoutubeVideoId } from "../../utils/youtubeUrl.js";
 
 export interface CreateSummaryRequest {
   url: string;
@@ -22,20 +22,25 @@ export async function summarizeAndSave(
     videoUrl: input.url,
   });
 
-  let video = await findVideoByYoutubeId(youtubeId);
+  let video = await getPrisma().video.findUnique({ where: { youtubeId } });
   if (video) {
-    video = await updateVideo(video.id, {
-      title: result.video.title,
-      thumbnailUrl: result.video.thumbnailUrl,
-      transcript: result.transcript.text,
+    video = await getPrisma().video.update({
+      where: { id: video.id },
+      data: {
+        title: result.video.title,
+        thumbnailUrl: result.video.thumbnailUrl,
+        transcript: result.transcript.text,
+      },
     });
   } else {
-    video = await createVideo({
-      youtubeId,
-      url: input.url,
-      title: result.video.title,
-      thumbnailUrl: result.video.thumbnailUrl,
-      transcript: result.transcript.text,
+    video = await getPrisma().video.create({
+      data: {
+        youtubeId,
+        url: input.url,
+        title: result.video.title,
+        thumbnailUrl: result.video.thumbnailUrl,
+        transcript: result.transcript.text,
+      },
     });
   }
 

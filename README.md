@@ -23,7 +23,8 @@ youtube-summarizer/
 │       ├── src/
 │       │   ├── ai/       # Transcript extraction + LangChain summarization
 │       │   ├── core/     # config, errors, middleware, shared types
-│       │   └── modules/  # health + summaries feature
+│       │   ├── modules/  # health + summaries feature
+│       │   └── utils/    # shared helpers (URL parsing, retry, tracing)
 │       └── evals/        # dev-only evaluation harness (not built into dist)
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json

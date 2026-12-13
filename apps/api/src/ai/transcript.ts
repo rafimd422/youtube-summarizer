@@ -8,7 +8,7 @@ import {
 } from "youtube-transcript-ts";
 
 import type { TranscriptResult, TranscriptSegment } from "./types.js";
-import { withRateLimitRetry } from "./retry.js";
+import { withRateLimitRetry } from "../utils/retry.js";
 import { TranscriptExtractionError, type TranscriptErrorCode } from "./errors.js";
 
 export interface ExtractTranscriptOptions {

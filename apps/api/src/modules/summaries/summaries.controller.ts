@@ -7,7 +7,7 @@ import {
   listSummaries,
 } from "./summary.repository.js";
 import { summarizeAndSave } from "./summaries.service.js";
-import { deleteVideo } from "./video.repository.js";
+import { getPrisma } from "../../core/config/prisma.js";
 import type { CreateSummaryBody, ListSummariesQuery } from "./summaries.validators.js";
 
 export async function createSummaryHandler(
@@ -51,7 +51,7 @@ export async function deleteSummaryHandler(
 
   const remaining = await countSummariesByVideoId(summary.videoId);
   if (remaining === 0) {
-    await deleteVideo(summary.videoId);
+    await getPrisma().video.delete({ where: { id: summary.videoId } });
   }
 
   res.status(204).send();
