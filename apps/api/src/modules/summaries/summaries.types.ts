@@ -7,7 +7,6 @@ export interface VideoDto {
   title: string;
   thumbnailUrl: string;
   transcript: string | null;
-  status: "PROCESSING" | "COMPLETED" | "FAILED";
   createdAt: Date;
   updatedAt: Date;
 }

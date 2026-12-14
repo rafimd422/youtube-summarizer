@@ -10,7 +10,6 @@ const videoSelect = {
   title: true,
   thumbnailUrl: true,
   transcript: true,
-  status: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.VideoSelect;
