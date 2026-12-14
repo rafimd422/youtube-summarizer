@@ -1,5 +1,3 @@
-// API response types — mirrors of the API's DTOs (apps/api/src/types.ts).
-
 export interface VideoDto {
   id: string;
   youtubeId: string;

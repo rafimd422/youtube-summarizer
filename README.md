@@ -21,19 +21,20 @@ youtube-summarizer/
 │   ├── web/          # Next.js UI (form, results, history)
 │   └── api/          # Express REST API, Prisma, AI workflow, business logic
 │       ├── src/
-│       │   ├── ai/       # Transcript extraction + LangChain summarization
-│       │   ├── core/     # config, errors, middleware, shared types
-│       │   ├── modules/  # health + summaries feature
-│       │   └── utils/    # shared helpers (URL parsing, retry, tracing)
-│       └── evals/        # dev-only evaluation harness (not built into dist)
+│       │   ├── ai/       # LangChain summarization (prompts, schema, chains)
+│       │   ├── core/     # env config, database client, HTTP errors and validation
+│       │   ├── modules/  # health + summaries features
+│       │   └── utils/    # retry, tracing, youtube/ (URL, transcript, metadata)
+│       ├── evals/        # dev-only evaluation harness (not built into dist)
+│       └── test/         # unit tests
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 └── .env.example
 ```
 
-**Dependency rule:** the AI workflow lives in `apps/api/src/ai` and is used only
-by the API. The frontend talks to the REST API; nothing in `src/ai/` knows about
-Express, Prisma, or the UI.
+**Dependency rule:** `ai/` and `utils/` know nothing about Express, Prisma, or
+the UI. The frontend talks only to the REST API. Environment variables are read in
+`core/config/env.ts`. Constants stay next to the code that uses them.
 
 ## Prerequisites
 
@@ -50,6 +51,8 @@ pnpm install
 cp .env.example .env        # fill in your values
 pnpm db:migrate             # create the database schema
 pnpm dev                    # start API (:4000) and web (:3000)
+pnpm --filter @ytsum/api typecheck
+pnpm --filter @ytsum/api test
 ```
 
 ## Development Roadmap

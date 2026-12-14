@@ -5,7 +5,7 @@ import {
   getSummaryHandler,
   listSummariesHandler,
 } from "./summaries.controller.js";
-import { validateBody, validateQuery } from "../../core/middlewares/middlewares.js";
+import { validateBody, validateQuery } from "../../core/http/validate.js";
 import {
   createSummarySchema,
   listSummariesQuerySchema,

@@ -1,6 +1,7 @@
-import type { Prisma, Summary } from "../../generated/prisma/client.js";
-import { getPrisma } from "../../core/config/prisma.js";
-import type { Paginated, StructuredSummary, SummaryDto, VideoDto } from "../../core/types.js";
+import type { VideoSummary } from "../../ai/types.js";
+import { getPrisma } from "../../core/db/prisma.js";
+import { Prisma } from "../../generated/prisma/client.js";
+import type { Paginated, SummaryDto, VideoDto } from "./summaries.types.js";
 
 const videoSelect = {
   id: true,
@@ -28,7 +29,7 @@ const summarySelect = {
 
 export interface CreateSummaryInput {
   videoId: string;
-  summary: StructuredSummary;
+  summary: VideoSummary;
   langsmithTraceId: string | null;
 }
 
@@ -37,9 +38,9 @@ type SummaryRecord = Prisma.SummaryGetPayload<{ select: typeof summarySelect }>;
 function toDto(record: SummaryRecord): SummaryDto {
   return {
     ...record,
-    keyTakeaways: record.keyTakeaways as string[],
-    questions: record.questions as Array<{ question: string; answer: string }>,
-    importantTopics: record.importantTopics as string[],
+    keyTakeaways: record.keyTakeaways as SummaryDto["keyTakeaways"],
+    questions: record.questions as SummaryDto["questions"],
+    importantTopics: record.importantTopics as SummaryDto["importantTopics"],
     video: record.video as VideoDto,
   };
 }
@@ -84,16 +85,16 @@ export async function listSummaries(
   return { items: records.map(toDto), total, page, pageSize };
 }
 
+/** Returns false if the summary no longer exists; other failures are thrown. */
 export async function deleteSummary(id: string): Promise<boolean> {
   try {
     await getPrisma().summary.delete({ where: { id } });
     return true;
-  } catch {
+  } catch (error) {
     // P2025: record not found
-    return false;
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return false;
+    }
+    throw error;
   }
-}
-
-export async function countSummariesByVideoId(videoId: string): Promise<number> {
-  return getPrisma().summary.count({ where: { videoId } });
 }

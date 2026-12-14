@@ -1,11 +1,13 @@
 import { createApp } from "./app.js";
-import { env } from "./core/config/env.js";
-import { disconnectPrisma } from "./core/config/prisma.js";
+import { assertEnv, getServerEnv } from "./core/config/env.js";
+import { disconnectPrisma } from "./core/db/prisma.js";
 
+assertEnv();
+const { port, NODE_ENV } = getServerEnv();
 const app = createApp();
 
-const server = app.listen(env.PORT, () => {
-  console.log(`[api] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+const server = app.listen(port, () => {
+  console.log(`[api] listening on http://localhost:${port} (${NODE_ENV})`);
 });
 
 async function shutdown(signal: string): Promise<void> {

@@ -29,5 +29,3 @@ export const videoSummarySchema = z.object({
     .min(1)
     .describe("Important topics discussed in the video"),
 });
-
-export type VideoSummaryOutput = z.infer<typeof videoSummarySchema>;

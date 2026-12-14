@@ -7,17 +7,14 @@ import {
   YouTubeTranscriptApi,
 } from "youtube-transcript-ts";
 
+import { getYoutubeEnv } from "../../core/config/env.js";
+import { withRateLimitRetry } from "../retry.js";
 import type { TranscriptResult, TranscriptSegment } from "./types.js";
-import { withRateLimitRetry } from "../utils/retry.js";
 import { TranscriptExtractionError, type TranscriptErrorCode } from "./errors.js";
 
 export interface ExtractTranscriptOptions {
   videoId: string;
   lang?: string;
-}
-
-export interface TranscriptServiceConfig {
-  invidiousInstances?: string[];
 }
 
 const DEFAULT_LANGUAGE_ORDER = [
@@ -26,26 +23,10 @@ const DEFAULT_LANGUAGE_ORDER = [
 ];
 
 let apiInstance: YouTubeTranscriptApi | undefined;
-let explicitConfig: TranscriptServiceConfig = {};
-
-export function configureTranscriptService(config: TranscriptServiceConfig): void {
-  explicitConfig = { ...explicitConfig, ...config };
-  apiInstance = undefined;
-}
-
-function resolveInvidiousInstances(): string[] {
-  if (explicitConfig.invidiousInstances !== undefined) {
-    return explicitConfig.invidiousInstances;
-  }
-  return (process.env.INVIDIOUS_INSTANCES ?? "")
-    .split(",")
-    .map((instance) => instance.trim())
-    .filter(Boolean);
-}
 
 function getApi(): YouTubeTranscriptApi {
   if (!apiInstance) {
-    const instances = resolveInvidiousInstances();
+    const instances = getYoutubeEnv().INVIDIOUS_INSTANCES;
     apiInstance = new YouTubeTranscriptApi({
       invidious:
         instances.length > 0

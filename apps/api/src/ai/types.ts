@@ -1,36 +1,8 @@
-export interface VideoMetadata {
-  videoId: string;
-  title: string;
-  thumbnailUrl: string;
-  authorName?: string;
-  embedUrl: string;
-}
+import type { z } from "zod";
+import type { VideoMetadata } from "../utils/youtube/types.js";
+import type { videoSummarySchema } from "./schema.js";
 
-export interface TranscriptSegment {
-  text: string;
-  start: number;
-  duration: number;
-}
-
-export interface TranscriptResult {
-  videoId: string;
-  language: string;
-  languageCode: string;
-  text: string;
-  segments: TranscriptSegment[];
-}
-
-export interface QuizQuestion {
-  question: string;
-  answer: string;
-}
-
-export interface VideoSummary {
-  summary: string;
-  keyTakeaways: string[];
-  questions: QuizQuestion[];
-  importantTopics: string[];
-}
+export type VideoSummary = z.infer<typeof videoSummarySchema>;
 
 export interface TokenUsage {
   promptTokens: number;
@@ -38,9 +10,22 @@ export interface TokenUsage {
   totalTokens: number;
 }
 
+export interface ChainInput {
+  videoId: string;
+  videoTitle: string;
+  language: string;
+  transcript: string;
+}
+
+export interface ChainRunResult {
+  summary: VideoSummary;
+  usage: TokenUsage[];
+}
+
 export interface SummarizeInput {
   videoId: string;
-  videoUrl?: string;
+  /** Caption language code; when omitted, common languages are tried in order. */
+  language?: string;
 }
 
 export interface SummarizeResult {

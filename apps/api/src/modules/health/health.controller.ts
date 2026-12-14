@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getPrisma } from "../../core/config/prisma.js";
+import { getPrisma } from "../../core/db/prisma.js";
 
 const startedAt = Date.now();
 

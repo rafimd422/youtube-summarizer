@@ -1,48 +1,25 @@
-import {
-  extractVideoMetadata,
-  summarizeVideo,
-} from "../../ai/index.js";
-import { getPrisma } from "../../core/config/prisma.js";
-import { createSummary } from "./summary.repository.js";
-import type { SummaryDto } from "../../core/types.js";
-import { extractYoutubeVideoId } from "../../utils/youtubeUrl.js";
+import { summarizeVideo } from "../../ai/index.js";
+import { getPrisma } from "../../core/db/prisma.js";
+import { extractYoutubeVideoId } from "../../utils/youtube/url.js";
+import { createSummary, deleteSummary, findSummaryById } from "./summaries.repository.js";
+import type { SummaryDto } from "./summaries.types.js";
+import type { CreateSummaryBody } from "./summaries.validators.js";
 
-export interface CreateSummaryRequest {
-  url: string;
-  language?: string;
-}
-
-export async function summarizeAndSave(
-  input: CreateSummaryRequest,
-): Promise<SummaryDto> {
+export async function summarizeAndSave(input: CreateSummaryBody): Promise<SummaryDto> {
   const youtubeId = extractYoutubeVideoId(input.url);
 
-  const result = await summarizeVideo({
-    videoId: youtubeId,
-    videoUrl: input.url,
-  });
+  const result = await summarizeVideo({ videoId: youtubeId, language: input.language });
 
-  let video = await getPrisma().video.findUnique({ where: { youtubeId } });
-  if (video) {
-    video = await getPrisma().video.update({
-      where: { id: video.id },
-      data: {
-        title: result.video.title,
-        thumbnailUrl: result.video.thumbnailUrl,
-        transcript: result.transcript.text,
-      },
-    });
-  } else {
-    video = await getPrisma().video.create({
-      data: {
-        youtubeId,
-        url: input.url,
-        title: result.video.title,
-        thumbnailUrl: result.video.thumbnailUrl,
-        transcript: result.transcript.text,
-      },
-    });
-  }
+  const videoData = {
+    title: result.video.title,
+    thumbnailUrl: result.video.thumbnailUrl,
+    transcript: result.transcript.text,
+  };
+  const video = await getPrisma().video.upsert({
+    where: { youtubeId },
+    update: videoData,
+    create: { youtubeId, url: input.url, ...videoData },
+  });
 
   return createSummary({
     videoId: video.id,
@@ -51,18 +28,16 @@ export async function summarizeAndSave(
   });
 }
 
-export async function previewVideo(url: string): Promise<{
-  youtubeId: string;
-  title: string;
-  thumbnailUrl: string;
-  authorName?: string;
-}> {
-  const youtubeId = extractYoutubeVideoId(url);
-  const meta = await extractVideoMetadata(youtubeId);
-  return {
-    youtubeId,
-    title: meta.title,
-    thumbnailUrl: meta.thumbnailUrl,
-    ...(meta.authorName ? { authorName: meta.authorName } : {}),
-  };
+/**
+ * Deletes a summary, and its video once no summaries are left.
+ * Returns false if the summary does not exist.
+ */
+export async function removeSummary(id: string): Promise<boolean> {
+  const summary = await findSummaryById(id);
+  if (!summary || !(await deleteSummary(summary.id))) return false;
+
+  await getPrisma().video.deleteMany({
+    where: { id: summary.videoId, summaries: { none: {} } },
+  });
+  return true;
 }

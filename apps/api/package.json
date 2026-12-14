@@ -9,6 +9,8 @@
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "eval": "tsx evals/runEval.ts",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "tsx --test test/*.test.ts",
     "clean": "rm -rf dist src/generated",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

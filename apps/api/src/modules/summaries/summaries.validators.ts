@@ -19,7 +19,5 @@ export const listSummariesQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-export const idParamSchema = z.string().min(1).max(64);
-
 export type CreateSummaryBody = z.infer<typeof createSummarySchema>;
 export type ListSummariesQuery = z.infer<typeof listSummariesQuerySchema>;

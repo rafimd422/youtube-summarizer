@@ -1,29 +1,16 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import type { ChatOpenAI } from "@langchain/openai";
 import type { AIMessage, BaseMessage } from "@langchain/core/messages";
-import type { TokenUsage, VideoSummary } from "../types.js";
-import { getChatModel } from "../chatModel.js";
+import type { ChainInput, ChainRunResult, TokenUsage, VideoSummary } from "../types.js";
+import { getChatModel } from "../model.js";
 import { mapPrompt, reducePrompt } from "../prompts.js";
-import { videoSummarySchema } from "../summarySchema.js";
+import { videoSummarySchema } from "../schema.js";
 import { SummarizationError } from "../errors.js";
+import { extractUsage } from "../usage.js";
 import { withRateLimitRetry } from "../../utils/retry.js";
-
-export const SINGLE_PASS_MAX_CHARS = 48_000;
 
 const CHUNK_SIZE_CHARS = 20_000;
 const CHUNK_OVERLAP_CHARS = 400;
-
-export interface MapReduceInput {
-  videoTitle: string;
-  videoId: string;
-  language: string;
-  transcript: string;
-}
-
-export interface ChainRunResult {
-  summary: VideoSummary;
-  usage: TokenUsage[];
-}
 
 function messageText(message: AIMessage): string {
   const content = message.content;
@@ -36,21 +23,7 @@ function messageText(message: AIMessage): string {
   return String(content ?? "");
 }
 
-function messageUsage(message: BaseMessage): TokenUsage | undefined {
-  const usage =
-    (message as AIMessage).usage_metadata ??
-    (message.response_metadata as { tokenUsage?: Record<string, number> } | undefined)?.tokenUsage;
-  if (!usage) return undefined;
-  const promptTokens = usage.input_tokens ?? 0;
-  const completionTokens = usage.output_tokens ?? 0;
-  return {
-    promptTokens,
-    completionTokens,
-    totalTokens: usage.total_tokens ?? promptTokens + completionTokens,
-  };
-}
-
-export async function splitTranscript(transcript: string): Promise<string[]> {
+async function splitTranscript(transcript: string): Promise<string[]> {
   const splitter = new RecursiveCharacterTextSplitter({
     chunkSize: CHUNK_SIZE_CHARS,
     chunkOverlap: CHUNK_OVERLAP_CHARS,
@@ -59,10 +32,10 @@ export async function splitTranscript(transcript: string): Promise<string[]> {
   return splitter.splitText(transcript);
 }
 
-export async function mapChunks(
+async function mapChunks(
   chunks: string[],
-  input: Omit<MapReduceInput, "transcript">,
-  model: ChatOpenAI = getChatModel(),
+  input: Omit<ChainInput, "transcript">,
+  model: ChatOpenAI,
 ): Promise<{ notes: string[]; usage: TokenUsage[] }> {
   const mapChain = mapPrompt.pipe(model);
   const notes: string[] = [];
@@ -80,7 +53,7 @@ export async function mapChunks(
         }),
       );
       notes.push(messageText(message as AIMessage));
-      const single = messageUsage(message as AIMessage);
+      const single = extractUsage(message as AIMessage);
       if (single) usage.push(single);
     } catch (error) {
       throw new SummarizationError(
@@ -96,10 +69,10 @@ export async function mapChunks(
   return { notes, usage };
 }
 
-export async function reduceNotes(
+async function reduceNotes(
   notes: string[],
-  input: Omit<MapReduceInput, "transcript">,
-  model: ChatOpenAI = getChatModel(),
+  input: Omit<ChainInput, "transcript">,
+  model: ChatOpenAI,
 ): Promise<{ summary: VideoSummary; usage: TokenUsage[] }> {
   const reduceChain = reducePrompt.pipe(
     model.withStructuredOutput(videoSummarySchema, {
@@ -135,11 +108,11 @@ export async function reduceNotes(
     );
   }
 
-  const single = messageUsage(result.raw);
+  const single = extractUsage(result.raw);
   return { summary: result.parsed, usage: single ? [single] : [] };
 }
 
-export async function runMapReduce(input: MapReduceInput): Promise<ChainRunResult> {
+export async function runMapReduce(input: ChainInput): Promise<ChainRunResult> {
   const { videoTitle, videoId, language, transcript } = input;
   const model = getChatModel();
 

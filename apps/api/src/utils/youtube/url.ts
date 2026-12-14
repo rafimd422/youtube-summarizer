@@ -1,4 +1,4 @@
-import { InvalidUrlError } from "../core/errors.js";
+import { InvalidUrlError } from "./errors.js";
 
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
