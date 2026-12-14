@@ -1,115 +1,165 @@
 "use client";
 
+import { useState } from "react";
+import Image from "next/image";
 import {
   Box,
-  Typography,
-  Paper,
+  Button,
   Chip,
+  IconButton,
+  Link as MuiLink,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
-  Divider,
-  Card,
-  CardContent,
+  Paper,
+  Snackbar,
+  Stack,
+  Tooltip,
+  Typography,
 } from "@mui/material";
-import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import QuizIcon from "@mui/icons-material/Quiz";
-import TopicIcon from "@mui/icons-material/Topic";
+import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import SummarizeOutlinedIcon from "@mui/icons-material/SummarizeOutlined";
+import QuizOutlinedIcon from "@mui/icons-material/QuizOutlined";
+import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
+import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
+import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
 import type { SummaryDto } from "@/lib/types";
-
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { thumbnailUrl } from "@/lib/youtube";
+import SectionCard from "./SectionCard";
+import QuizList from "./QuizList";
 
 export default function SummaryView({ summary }: { summary: SummaryDto }) {
   const { video } = summary;
-  const created = new Date(summary.createdAt);
+  const thumb = video.thumbnailUrl || thumbnailUrl(video.youtubeId);
+  const [copied, setCopied] = useState(false);
+
+  async function copySummary(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(summary.content);
+      setCopied(true);
+    } catch {
+      /* clipboard unavailable — ignore */
+    }
+  }
+
+  const meta = [
+    `Summarized ${formatDateTime(summary.createdAt)}`,
+    video.transcript ? `${formatNumber(video.transcript.length)} transcript chars` : null,
+    summary.langsmithTraceId ? `trace ${summary.langsmithTraceId.slice(0, 8)}…` : null,
+  ].filter(Boolean) as string[];
 
   return (
-    <Box>
-      <Paper variant="outlined" sx={{ p: 2, display: "flex", gap: 2, flexWrap: "wrap" }}>
-        {video.thumbnailUrl && (
-          <img
-            src={video.thumbnailUrl}
-            alt=""
-            width={192}
-            height={108}
-            style={{ borderRadius: 8, objectFit: "cover" }}
-          />
-        )}
-        <Box sx={{ flex: 1, minWidth: 240 }}>
-          <Typography variant="h6" component="h2">
-            {video.title}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            <a href={video.url} target="_blank" rel="noreferrer">
+    <Stack spacing={2.5}>
+      {/* Video header */}
+      <Paper variant="outlined" sx={{ overflow: "hidden" }}>
+        <Stack direction={{ xs: "column", sm: "row" }}>
+          <Box
+            sx={{
+              position: "relative",
+              width: { xs: "100%", sm: 288 },
+              aspectRatio: "16 / 9",
+              flexShrink: 0,
+              bgcolor: "action.hover",
+            }}
+          >
+            <Image
+              src={thumb}
+              alt=""
+              fill
+              sizes="(max-width: 600px) 100vw, 288px"
+              style={{ objectFit: "cover" }}
+            />
+          </Box>
+          <Box sx={{ p: { xs: 2.5, md: 3 }, flex: 1, minWidth: 0 }}>
+            <Typography variant="h5" component="h1">
+              {video.title}
+            </Typography>
+            <MuiLink
+              href={video.url}
+              target="_blank"
+              rel="noreferrer"
+              variant="body2"
+              sx={{ display: "inline-block", mt: 0.5, wordBreak: "break-all" }}
+            >
               {video.url}
-            </a>
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
-            Summarized {created.toLocaleString()} · {video.transcript?.length.toLocaleString() ?? 0}{" "}
-            transcript chars
-            {summary.langsmithTraceId ? ` · trace ${summary.langsmithTraceId.slice(0, 8)}…` : ""}
-          </Typography>
-        </Box>
+            </MuiLink>
+            <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap", mt: 2 }}>
+              {meta.map((entry) => (
+                <Chip key={entry} size="small" variant="outlined" label={entry} />
+              ))}
+            </Stack>
+            <Button
+              href={video.url}
+              target="_blank"
+              rel="noreferrer"
+              variant="outlined"
+              size="small"
+              endIcon={<OpenInNewRoundedIcon />}
+              sx={{ mt: 2 }}
+            >
+              Watch on YouTube
+            </Button>
+          </Box>
+        </Stack>
       </Paper>
 
-      <Paper variant="outlined" sx={{ p: 2.5, mt: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          Summary
-        </Typography>
-        <Typography variant="body1" sx={{ whiteSpace: "pre-wrap", lineHeight: 1.7 }}>
+      {/* Overview */}
+      <SectionCard
+        title="Overview"
+        icon={<SummarizeOutlinedIcon fontSize="small" />}
+        action={
+          <Tooltip title="Copy summary">
+            <IconButton onClick={() => void copySummary()} size="small" aria-label="Copy summary">
+              <ContentCopyRoundedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        }
+      >
+        <Typography sx={{ whiteSpace: "pre-wrap", lineHeight: 1.75 }}>
           {summary.content}
         </Typography>
-      </Paper>
+      </SectionCard>
 
-      <Paper variant="outlined" sx={{ p: 2.5, mt: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          Key takeaways
-        </Typography>
-        <List dense disablePadding>
+      {/* Key takeaways */}
+      <SectionCard title="Key takeaways" icon={<CheckCircleRoundedIcon fontSize="small" />}>
+        <List disablePadding>
           {summary.keyTakeaways.map((takeaway, index) => (
-            <ListItem key={index} alignItems="flex-start" sx={{ px: 0 }}>
-              <ListItemIcon sx={{ minWidth: 36 }}>
-                <CheckCircleOutlinedIcon color="primary" fontSize="small" />
+            <ListItem key={index} alignItems="flex-start" disableGutters sx={{ py: 0.5 }}>
+              <ListItemIcon sx={{ minWidth: 34, mt: 0.5 }}>
+                <CheckCircleRoundedIcon color="primary" fontSize="small" />
               </ListItemIcon>
-              <ListItemText primary={takeaway} slotProps={{ primary: { sx: { lineHeight: 1.6 } } }} />
+              <ListItemText
+                primary={takeaway}
+                slotProps={{ primary: { sx: { lineHeight: 1.6 } } }}
+              />
             </ListItem>
           ))}
         </List>
-      </Paper>
+      </SectionCard>
 
-      {/* Quiz questions */}
-      <Paper variant="outlined" sx={{ p: 2.5, mt: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          Quiz questions
-        </Typography>
-        <Box sx={{ display: "grid", gap: 1.5 }}>
-          {summary.questions.map((item, index) => (
-            <Card key={index} variant="outlined">
-              <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
-                <Typography variant="subtitle2" sx={{ display: "flex", gap: 1 }}>
-                  <QuizIcon color="primary" fontSize="small" sx={{ mt: 0.25 }} />
-                  {index + 1}. {item.question}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, pl: 3.5 }}>
-                  {item.answer}
-                </Typography>
-              </CardContent>
-            </Card>
-          ))}
-        </Box>
-      </Paper>
+      {/* Quiz */}
+      <SectionCard title="Quiz questions" icon={<QuizOutlinedIcon fontSize="small" />}>
+        <QuizList questions={summary.questions} />
+      </SectionCard>
 
-      <Paper variant="outlined" sx={{ p: 2.5, mt: 2 }}>
-        <Typography variant="h6" gutterBottom sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <TopicIcon color="primary" /> Important topics
-        </Typography>
-        <Divider sx={{ mb: 1.5 }} />
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+      {/* Topics */}
+      <SectionCard title="Important topics" icon={<SellOutlinedIcon fontSize="small" />}>
+        <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
           {summary.importantTopics.map((topic) => (
             <Chip key={topic} label={topic} color="primary" variant="outlined" />
           ))}
-        </Box>
-      </Paper>
-    </Box>
+        </Stack>
+      </SectionCard>
+
+      <Snackbar
+        open={copied}
+        autoHideDuration={2500}
+        onClose={() => setCopied(false)}
+        message="Summary copied to clipboard"
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      />
+    </Stack>
   );
 }

@@ -5,7 +5,6 @@ export interface VideoDto {
   title: string;
   thumbnailUrl: string;
   transcript: string | null;
-  status: "PROCESSING" | "COMPLETED" | "FAILED";
   createdAt: string;
   updatedAt: string;
 }
@@ -33,7 +32,6 @@ export interface ListMeta {
   pageSize: number;
 }
 
-/** Error envelope returned by the API: { error: { code, message, details? } } */
 export interface ApiErrorBody {
   error: {
     code: string;
